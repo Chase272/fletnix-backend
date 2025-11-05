@@ -9,8 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBasic,HTTPBasicCredentials, OAuth2PasswordBearer ,OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 from jwt.exceptions import InvalidTokenError
-from datetime import timedelta
-from utils import get_user_from_db, create_access_token
+from datetime import datetime, timedelta,timezone
 
 
 app = FastAPI(title="Fletnix Backend")
@@ -65,6 +64,24 @@ class LoginRequest(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+def create_access_token(data: dict, expiry_time: timedelta | None = None):
+  to_encode = data.copy()
+  now = datetime.now(timezone.utc)
+  if expiry_time:
+    expire = datetime.now(timezone.utc) + expiry_time
+  else:
+        expire = now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+  to_encode.update({"exp": int(expire.timestamp())})
+  encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+  return encoded_jwt
+
+
+
+def get_user_from_db(db, email:str):
+
+    return db.find_one({"email": email})
+
 
 
 @app.middleware("http")
